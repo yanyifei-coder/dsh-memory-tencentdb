@@ -353,6 +353,35 @@ check(typeof created === 'function', 'created listener registered')
   )
 }
 
+// ------------------------------------------------------------ supervisor
+{
+  const { ensureGateway, resolveGatewayEntry } = await import('../lib/supervisor.js')
+  // 已运行的实例被复用，不 spawn
+  let spawned = 0
+  const result = await ensureGateway({
+    settings: { endpoint, gatewayStartTimeoutMs: 1000, gatewayEntry: '' },
+    client: { health: async () => ({ status: 'ok' }) },
+    log: { info: () => {}, warn: () => {}, debug: () => {} },
+    spawnImpl: () => {
+      spawned += 1
+      throw new Error('should not spawn')
+    },
+  })
+  check(result.mode === 'external' && spawned === 0, 'ensureGateway reuses a running gateway')
+  // 显式 gatewayEntry 指向不存在的文件 → 解析失败，ensureGateway 降级
+  check(
+    resolveGatewayEntry({ gatewayEntry: 'Z:/nonexistent/server.ts' }) === null,
+    'invalid gatewayEntry resolves to null',
+  )
+  const failResult = await ensureGateway({
+    settings: { endpoint, gatewayStartTimeoutMs: 1000, gatewayEntry: 'Z:/nonexistent/server.ts' },
+    client: { health: async () => { throw new Error('down') } },
+    log: { info: () => {}, warn: () => {}, debug: () => {} },
+    spawnImpl: () => { throw new Error('no spawn') },
+  })
+  check(failResult.mode === 'unavailable' && /源码|gatewayEntry|入口/.test(failResult.reason), 'ensureGateway degrades without entry')
+}
+
 // ------------------------------------------------------------ cleanup
 cleanup()
 check((records.listeners.get('agent/pre-step') ?? []).length === 0, 'cleanup removes pre-step listener')

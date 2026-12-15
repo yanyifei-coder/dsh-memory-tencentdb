@@ -18,6 +18,7 @@ import { randomUUID } from 'node:crypto'
 
 import { GatewayClient } from './lib/client.js'
 import { buildTools } from './lib/tools.js'
+import { ensureGateway } from './lib/supervisor.js'
 import {
   MEMORY_SOURCE_KIND,
   capturePairFrom,
@@ -45,6 +46,14 @@ export const DEFAULT_SETTINGS = {
   requestTimeoutMs: 8000,
   captureMaxChars: 4000,
   sessionPrefix: 'dsh',
+  autoStartGateway: true,
+  gatewayStartTimeoutMs: 20000,
+  gatewayEntry: '',
+  nodePath: '',
+  dataDir: '',
+  llmApiKey: '',
+  llmBaseUrl: '',
+  llmModel: '',
 }
 
 /**
@@ -73,6 +82,14 @@ export function resolveSettings(config) {
     requestTimeoutMs: int('requestTimeoutMs', 500, 120000) ?? DEFAULT_SETTINGS.requestTimeoutMs,
     captureMaxChars: int('captureMaxChars', 100, 50000) ?? DEFAULT_SETTINGS.captureMaxChars,
     sessionPrefix: str('sessionPrefix') ?? DEFAULT_SETTINGS.sessionPrefix,
+    autoStartGateway: bool('autoStartGateway') ?? DEFAULT_SETTINGS.autoStartGateway,
+    gatewayStartTimeoutMs: int('gatewayStartTimeoutMs', 2000, 120000) ?? DEFAULT_SETTINGS.gatewayStartTimeoutMs,
+    gatewayEntry: str('gatewayEntry') ?? DEFAULT_SETTINGS.gatewayEntry,
+    nodePath: str('nodePath') ?? DEFAULT_SETTINGS.nodePath,
+    dataDir: str('dataDir') ?? DEFAULT_SETTINGS.dataDir,
+    llmApiKey: str('llmApiKey') ?? DEFAULT_SETTINGS.llmApiKey,
+    llmBaseUrl: str('llmBaseUrl') ?? DEFAULT_SETTINGS.llmBaseUrl,
+    llmModel: str('llmModel') ?? DEFAULT_SETTINGS.llmModel,
   }
 }
 
@@ -99,6 +116,26 @@ export function apply(ctx, config) {
     } catch (error) {
       log.warn(`[memory-tencentdb] 注册失败：${errorMessage(error)}`)
     }
+  }
+
+  // ---- Gateway 自动拉起：复用已运行实例，否则 spawn 上游包的 gateway 子进程 ----
+  /** @type {import('node:child_process').ChildProcess | null} */
+  let gatewayChild = null
+  if (settings.autoStartGateway) {
+    void ensureGateway({ settings, client, log })
+      .then((result) => {
+        if (result.mode === 'spawned') {
+          gatewayChild = result.child
+          log.info('[memory-tencentdb] Gateway 子进程已拉起并就绪')
+        } else if (result.mode === 'external') {
+          log.debug('[memory-tencentdb] 复用已运行的 Memory Gateway')
+        } else {
+          log.warn(`[memory-tencentdb] Gateway 自动拉起未成功：${result.reason}（工具与自动功能将静默降级）`)
+        }
+      })
+      .catch((error) => {
+        log.debug(`[memory-tencentdb] Gateway 拉起异常：${errorMessage(error)}`)
+      })
   }
 
   // ---- 工具 ----
@@ -221,10 +258,19 @@ export function apply(ctx, config) {
   }
 
   log.info(
-    `[memory-tencentdb] 已注册 4 个记忆工具；autoCapture=${settings.autoCapture} autoRecall=${settings.autoRecall} injectPersona=${settings.injectPersona} endpoint=${settings.endpoint}`,
+    `[memory-tencentdb] 已注册 4 个记忆工具；autoCapture=${settings.autoCapture} autoRecall=${settings.autoRecall} injectPersona=${settings.injectPersona} autoStartGateway=${settings.autoStartGateway} endpoint=${settings.endpoint}`,
   )
 
   return () => {
+    if (gatewayChild) {
+      try {
+        gatewayChild.kill()
+        log.info('[memory-tencentdb] 已停止插件拉起的 Gateway 子进程')
+      } catch (error) {
+        log.warn(`[memory-tencentdb] 停止 Gateway 子进程失败：${errorMessage(error)}`)
+      }
+      gatewayChild = null
+    }
     for (const dispose of disposers.splice(0)) {
       try {
         dispose()

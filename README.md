@@ -11,7 +11,8 @@
 
 ```
 DSH Host
-└─ @local/memory-tencentdb（本插件，纯 JS，无 npm 依赖）
+└─ @local/memory-tencentdb（本插件，纯 JS，无 npm 运行时依赖）
+   ├─ Gateway 自动拉起  探测 /health → 没有则 spawn node 子进程运行引擎源码（可关）
    ├─ 自动捕获  agent/turn-stopping → 最近一组 user/assistant 文本 → POST /v2/conversation/add (L0)
    ├─ 自动召回  agent/pre-step      → 本轮用户输入 → POST /v2/atomic/search (L1) → 注入 <memory-recall>
    ├─ 画像注入  agent/created       → POST /v2/core/read (L3) → agent.inject()
@@ -24,7 +25,27 @@ TencentDB Agent Memory Gateway（Node sidecar，默认 127.0.0.1:8420）
    （SQLite + sqlite-vec；L1–L3 抽取需要 OpenAI 兼容 LLM）
 ```
 
-上游 OpenClaw 插件与 Hermes 适配器（`hermes-plugin/memory/memory_tencentdb`）同样是 Gateway 的客户端；DSH 插件是第三个客户端。
+上游 OpenClaw 插件与 Hermes 适配器（`hermes-plugin/memory/memory_tencentdb`）同样是 Gateway 的客户端；DSH 插件是第三个客户端，并且自带 supervisor（与 Hermes 适配器的 GatewaySupervisor 同模式）。
+
+## Gateway 自动拉起
+
+插件默认（`autoStartGateway: true`）在启动时自动管理 Gateway，无需手工启动服务：
+
+1. 先探测 `endpoint` 的 `/health` —— 已有实例（手动启动的、上次拉起仍存活的、Docker 里的）直接复用，绝不重复拉起；
+2. 没有则在**引擎源码查找链**里定位上游包：`config.gatewayEntry` → profile 的 node_modules → 插件目录逐级向上的 node_modules → `~/.memory-tencentdb` 等约定目录；
+3. 把引擎源码准备到运行时目录（Node 拒绝剥离 node_modules 下 `.ts` 的类型，所以复制出来并把相对导入 `.js` 后缀改写为 `.ts`，源包版本变化时自动重建）；
+4. spawn `node --experimental-transform-types gateway/server.ts`（Node 24 原生 TS 类型剥离，无 esbuild/tsx 子进程），轮询健康（默认最长 20s）；
+5. 插件卸载时只停掉**自己拉起**的子进程。
+
+LL1–L3 抽取的 LLM 通过 config 的 `llmApiKey` / `llmBaseUrl` / `llmModel` 注入子进程（留空则继承宿主环境变量 `TDAI_LLM_*`）；`dataDir` 可自定义记忆数据目录（默认 `~/.memory-tencentdb/memory-tdai`，与上游部署共享）。
+
+**引擎依赖的一次性安装**（插件本身零依赖，Gateway 引擎的依赖需要存在于查找链中的某个 node_modules）：
+
+```powershell
+npm install --prefix <插件目录的任一上级目录> @tencentdb-agent-memory/memory-tencentdb@1.0.3
+```
+
+未安装时插件自动拉起会失败并给出指引（工具返回 `ok:false`，自动捕获/召回静默跳过），也可改用下面的手动模式。
 
 ## 功能
 
@@ -121,6 +142,14 @@ node --experimental-transform-types 'gateway-src\gateway\server.ts'
 | `requestTimeoutMs` | `8000` | 工具请求超时 |
 | `captureMaxChars` | `4000` | 单条 L0 消息最大字符 |
 | `sessionPrefix` | `dsh` | L0 会话 id 前缀 |
+| `autoStartGateway` | `true` | 自动拉起/复用 Gateway 子进程 |
+| `gatewayStartTimeoutMs` | `20000` | 拉起后健康等待上限 |
+| `gatewayEntry` | （空） | 显式指定引擎 server.ts 路径（覆盖查找链） |
+| `nodePath` | （空） | 显式 node 可执行文件（默认取 PATH 里的 node） |
+| `dataDir` | （空） | 记忆数据目录（默认 `~/.memory-tencentdb/memory-tdai`） |
+| `llmApiKey` | （空） | 注入子进程的 `TDAI_LLM_API_KEY`（明文存于 profile patch，介意可用宿主环境变量） |
+| `llmBaseUrl` | （空） | 注入子进程的 `TDAI_LLM_BASE_URL` |
+| `llmModel` | （空） | 注入子进程的 `TDAI_LLM_MODEL` |
 
 ## 验证记录
 
