@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "TencentDB Agent Memory",
+    "description": "Adds TencentDB Agent Memory (Tencent Cloud database agent memory) four-layer long-term memory to DSH: every finished turn is captured into L0 raw conversation, and an independent Memory Gateway asynchronously extracts L1 atoms, L2 scenario blocks and an L3 user persona; before each request L1 memories are searched and injected as context, and the L3 persona is injected when a session starts. Exposes four tools: tencentdb_memory_search, tencentdb_conversation_search, tencentdb_memory_save and tencentdb_persona. Requires a local or remote TencentDB Agent Memory Gateway (default http://127.0.0.1:8420, see README); when the Gateway is down tools return errors and automatic capture/recall are skipped silently without blocking the conversation. L1-L3 extraction needs an OpenAI-compatible LLM; without one only L0 capture and raw conversation search work. Turning the plugin off stops all capture, recall and tools.",
+    "detail": "docs/DETAIL.en.md"
+  }
+}

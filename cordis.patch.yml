@@ -1,0 +1,35 @@
+# dsh-memory-tencentdb — TencentDB Agent Memory（L0→L3）接入 DSH
+#
+# 本插件连接一个本机/远端运行的 TencentDB Agent Memory Gateway
+# （默认 http://127.0.0.1:8420），不内嵌记忆引擎。Gateway 启动方式见 README：
+#   npm install @tencentdb-agent-memory/memory-tencentdb@1.0.3
+#   node --import tsx node_modules/@tencentdb-agent-memory/memory-tencentdb/src/gateway/server.ts
+- insert:
+    - id: dsh-memory-tencentdb
+      name: '@local/memory-tencentdb'
+      config:
+        # Gateway 地址；远端部署时改成对应地址
+        endpoint: 'http://127.0.0.1:8420'
+        # standalone 模式默认不校验 Bearer，'local' 即可；
+        # 若 Gateway 设置了 TDAI_GATEWAY_API_KEY，这里必须改成同一个值
+        apiKey: 'local'
+        # 与 Gateway 的 service/空间 id 对应的请求头 x-tdai-service-id
+        serviceId: 'default'
+        # 每轮对话结束自动写入 L0（Gateway 异步抽取 L1/L2/L3）
+        autoCapture: true
+        # 每轮请求前自动检索 L1 记忆并注入上下文
+        autoRecall: true
+        # 会话建立时自动注入 L3 Persona（core）
+        injectPersona: true
+        # 自动召回条数（1-20）
+        recallLimit: 5
+        # 注入上下文的字符预算
+        recallMaxChars: 2000
+        # 自动召回超时（毫秒），超时或失败时静默跳过
+        recallTimeoutMs: 2500
+        # 工具请求超时（毫秒）
+        requestTimeoutMs: 8000
+        # 单条消息写入 L0 时的最大字符数
+        captureMaxChars: 4000
+        # L0 会话 id 前缀（实际 id 形如 dsh-<dsh-session-id>）
+        sessionPrefix: 'dsh'

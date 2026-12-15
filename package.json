@@ -1,0 +1,37 @@
+{
+  "name": "@local/memory-tencentdb",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TencentDB Agent Memory (L0-L3) long-term memory for DSH: auto-capture, auto-recall, persona injection and memory tools over a local or remote Memory Gateway.",
+  "type": "module",
+  "icon": "./icon.svg",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "index.js",
+    "lib/",
+    "locale/",
+    "docs/",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "test/"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "keywords": [
+    "dsh-plugin",
+    "memory",
+    "tencentdb",
+    "agent-memory",
+    "long-term-memory"
+  ],
+  "license": "MIT"
+}

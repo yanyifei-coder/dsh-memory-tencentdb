@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300">
+  <defs>
+    <linearGradient id="tdm-prev-layer" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#2F6FED"/>
+      <stop offset="1" stop-color="#25B6A5"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="640" height="300" rx="24" fill="#F3F6FD"/>
+
+  <!-- conversation bubble -->
+  <rect x="64" y="96" width="136" height="88" rx="22" fill="#2F6FED"/>
+  <path d="M100 184l-10 22 26-14z" fill="#2F6FED"/>
+  <circle cx="106" cy="140" r="6" fill="#fff"/>
+  <circle cx="132" cy="140" r="6" fill="#fff"/>
+  <circle cx="158" cy="140" r="6" fill="#fff"/>
+
+  <!-- conversation to memory stack -->
+  <path d="M206 150h40" stroke="#7C93C7" stroke-width="7" stroke-linecap="round"/>
+  <path d="M238 138l14 12-14 12" fill="none" stroke="#7C93C7" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- four-layer memory pyramid: L3 top (narrow) to L0 bottom (wide) -->
+  <rect x="282" y="62" width="156" height="32" rx="12" fill="#25B6A5"/>
+  <rect x="266" y="110" width="188" height="32" rx="12" fill="#2AA9C9"/>
+  <rect x="250" y="158" width="220" height="32" rx="12" fill="#2E8FE6"/>
+  <rect x="234" y="206" width="252" height="32" rx="12" fill="url(#tdm-prev-layer)"/>
+  <circle cx="360" cy="78" r="5" fill="#fff" opacity="0.9"/>
+  <circle cx="360" cy="126" r="6" fill="#fff" opacity="0.9"/>
+  <circle cx="360" cy="174" r="7" fill="#fff" opacity="0.9"/>
+  <circle cx="360" cy="222" r="8" fill="#fff" opacity="0.9"/>
+
+  <!-- memory stack to persona -->
+  <path d="M480 150h38" stroke="#7C93C7" stroke-width="7" stroke-linecap="round"/>
+  <path d="M512 138l14 12-14 12" fill="none" stroke="#7C93C7" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- persona card -->
+  <rect x="540" y="102" width="64" height="96" rx="16" fill="#25B6A5"/>
+  <circle cx="572" cy="134" r="11" fill="#fff"/>
+  <path d="M551 176c2-15 9-23 21-23s19 8 21 23z" fill="#fff"/>
+
+  <!-- recall loop back to the conversation -->
+  <path d="M572 204c-34 58-306 72-444 16" fill="none" stroke="#7C93C7" stroke-width="6" stroke-linecap="round" stroke-dasharray="3 13"/>
+  <path d="M128 220l17-5M128 220l5 16" fill="none" stroke="#7C93C7" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
